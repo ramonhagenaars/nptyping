@@ -116,7 +116,7 @@ class MyPyTest(TestCase):
 
 
             NDArray[Any, np.dtype[np.int_]]
-            NDArray[Any, np.dtype[np.float_]]
+            NDArray[Any, np.dtype[np.float64]]
             NDArray[Any, np.dtype[np.uint8]]
             NDArray[Any, np.dtype[np.bool_]]
         """

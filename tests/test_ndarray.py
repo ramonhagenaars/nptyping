@@ -1,3 +1,5 @@
+import re
+from pathlib import Path
 from typing import Any
 from unittest import TestCase
 
@@ -5,15 +7,30 @@ import numpy as np
 
 from nptyping import (
     Bool,
+    Bool8,
+    Bytes0,
+    CFloat,
+    CLongFloat,
+    Complex,
     Float,
     Int,
+    Int0,
     InvalidArgumentsError,
     InvalidStructureError,
+    LongComplex,
+    LongFloat,
     NDArray,
     NPTypingError,
+    Object0,
     Shape,
+    SingleComplex,
+    Str0,
+    String,
     Structure,
+    UInt0,
     UInt8,
+    Unicode,
+    Void0,
 )
 from nptyping.typing_ import Literal
 
@@ -264,7 +281,7 @@ class NDArrayTest(TestCase):
 
     def test_types_with_numpy_dtypes(self):
         self.assertIsInstance(np.array([42]), NDArray[Any, np.int_])
-        self.assertIsInstance(np.array([42.0]), NDArray[Any, np.float_])
+        self.assertIsInstance(np.array([42.0]), NDArray[Any, np.float64])
         self.assertIsInstance(np.array([np.uint8(42)]), NDArray[Any, np.uint8])
         self.assertIsInstance(np.array([True]), NDArray[Any, np.bool_])
 
@@ -273,6 +290,37 @@ class NDArrayTest(TestCase):
         self.assertIsInstance(np.array([42.0]), NDArray[Any, Float])
         self.assertIsInstance(np.array([np.uint8(42)]), NDArray[Any, UInt8])
         self.assertIsInstance(np.array([True]), NDArray[Any, Bool])
+
+    def test_numpy2_compatible_dtype_aliases(self):
+        checks = [
+            (np.array([True], dtype=np.bool_), Bool8),
+            (np.array([object()], dtype=np.object_), Object0),
+            (np.array([1], dtype=np.intp), Int0),
+            (np.array([1], dtype=np.uintp), UInt0),
+            (np.array([1.0], dtype=np.float64), Float),
+            (np.array([1.0], dtype=np.longdouble), LongFloat),
+            (np.array([1j], dtype=np.csingle), SingleComplex),
+            (np.array([1j], dtype=np.complex128), Complex),
+            (np.array([1j], dtype=np.cdouble), CFloat),
+            (np.array([1j], dtype=np.clongdouble), CLongFloat),
+            (np.array([1j], dtype=np.clongdouble), LongComplex),
+            (np.array([(1,)], dtype=[("x", np.int32)]), Void0),
+            (np.array([b"a"], dtype=np.bytes_), String),
+            (np.array([b"a"], dtype=np.bytes_), Bytes0),
+            (np.array(["a"], dtype=np.str_), Unicode),
+            (np.array(["a"], dtype=np.str_), Str0),
+        ]
+        for arr, dtype_alias in checks:
+            self.assertIsInstance(arr, NDArray[Any, dtype_alias])
+
+        stub_path = Path(__file__).resolve().parent.parent / "nptyping" / "typing_.pyi"
+        stub_text = stub_path.read_text(encoding="utf-8")
+        missing_attrs = [
+            match.group(1)
+            for match in re.finditer(r"\bnp\.([A-Za-z0-9_]+)", stub_text)
+            if not hasattr(np, match.group(1))
+        ]
+        self.assertEqual([], missing_attrs)
 
     def test_recursive_structure_is_forbidden(self):
         with self.assertRaises(NPTypingError) as err:
